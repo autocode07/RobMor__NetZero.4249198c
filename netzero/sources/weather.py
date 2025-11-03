@@ -106,25 +106,52 @@ class Weather(DataSource):
                 ]
             }
         """
-        headers = {"token": self.api_key}
+        # Format dates for API (NCDC expects YYYY-MM-DD format)
+        start_str = start_date.strftime('%Y-%m-%d')
+        end_str = end_date.strftime('%Y-%m-%d')
+    
+        # Build station list string
+        station_list = ','.join(self.stations)
+    
+        # NCDC API endpoint and parameters
+        url = "https://www.ncdc.noaa.gov/cdo-web/api/v2/data"
+    
         params = {
-            "datasetid": "GHCND",  # Daily weather
-            "stationid": self.stations,
-            "datatypeid": "TAVG",  # Average Temperature
-            "units": "standard",  # Fahrenheit
-            "limit": 1000,  # Maximum request size
-            "startdate": start_date.strftime("%Y-%m-%d"),
-            "enddate": end_date.strftime("%Y-%m-%d")
+            'datasetid': 'GHCND',  # Global Historical Climatology Network Daily
+            'datatypeid': 'TAVG',  # Average temperature
+            'stationid': station_list,
+            'startdate': start_str,
+            'enddate': end_str,
+            'units': 'metric',
+            'limit': 1000
         }
-
-        response = requests.get(
-            "https://www.ncdc.noaa.gov/cdo-web/api/v2/data",
-            headers=headers,
-            params=params)
-        if response.ok:
-            return response.json()
-        else:
-            print(response.text)
+    
+        headers = {
+            'token': self.api_key
+        }
+    
+        try:
+            response = requests.get(url, params=params, headers=headers)
+            response.raise_for_status()
+        
+            data = response.json()
+        
+            # Transform the NCDC response format to match expected format
+            results = []
+            for item in data.get('data', []):
+                results.append({
+                    'date': item['date'],  # NCDC returns date in ISO format
+                    'value': item['value'],
+                    'station': item['station']
+                })
+        
+            return {'results': results}
+        
+        except requests.exceptions.RequestException as e:
+            print(f"API request failed: {e}")
+            return None
+        except (KeyError, json.JSONDecodeError) as e:
+            print(f"Error parsing API response: {e}")
             return None
 
     def process_data(self):
