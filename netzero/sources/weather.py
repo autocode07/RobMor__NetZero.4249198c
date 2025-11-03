@@ -59,31 +59,6 @@ class Weather(DataSource):
         if num_days > 365:
             num_days = 365
 
-        for interval in util.time_intervals(start_date,
-                                            end_date,
-                                            days=num_days):
-            # TODO -- REMOVE ASSUMPTION THAT LEN(DATA) < LIMIT
-            raw_data = self.query_api(interval[0], interval[1])
-
-            if raw_data is None:
-                print("Error querying NCDC API")
-                continue
-
-            with self.conn:
-                for entry in raw_data.get("results", []):
-                    # Insert the weather data to the table, to be averaged later
-                    date = datetime.datetime.fromisoformat(entry["date"])
-                    value = entry["value"]
-                    station = entry["station"]
-
-                    self.conn.execute(
-                        """
-                        INSERT OR IGNORE INTO weather_raw (time, value, station) 
-                        VALUES (?, ?, ?)
-                    """, (date, value, station))
-
-                    print("WEATHER:", date, "--", value, ">", station)
-
     def query_api(self, start_date, end_date):
         """Query the NCDC API for average daily temperature data
 
