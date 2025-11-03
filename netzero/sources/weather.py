@@ -11,33 +11,6 @@ class Weather(DataSource):
     default_start = datetime.datetime(2014, 1, 1)
     default_end = datetime.datetime.today()
 
-    def __init__(self, config, conn):
-        super().validate_config(config,
-                                entry="weather",
-                                fields=["api_key", "stations"])
-
-        self.api_key = config["weather"]["api_key"]
-        self.stations = json.loads(config["weather"]["stations"])
-
-        self.conn = conn
-
-        with self.conn:
-            # Create the table for the raw data
-            # We collect data from multiple stations for each day so date cant be primary key
-            self.conn.execute("""
-                CREATE TABLE IF NOT EXISTS weather_raw (
-                    time TIMESTAMP, 
-                    value REAL,
-                    station TEXT,
-                    PRIMARY KEY (time, station)
-                )
-            """)
-
-            # Create the table for the processed data
-            self.conn.execute("""
-                CREATE TABLE IF NOT EXISTS weather_day(date DATE PRIMARY KEY, value REAL)
-            """)
-
     def collect_data(self, start_date=None, end_date=None):
         """Collect the raw weather data from NCDC API
 
@@ -83,6 +56,33 @@ class Weather(DataSource):
                     """, (date, value, station))
 
                     print("WEATHER:", date, "--", value, ">", station)
+
+    def __init__(self, config, conn):
+        super().validate_config(config,
+                                entry="weather",
+                                fields=["api_key", "stations"])
+
+        self.api_key = config["weather"]["api_key"]
+        self.stations = json.loads(config["weather"]["stations"])
+
+        self.conn = conn
+
+        with self.conn:
+            # Create the table for the raw data
+            # We collect data from multiple stations for each day so date cant be primary key
+            self.conn.execute("""
+                CREATE TABLE IF NOT EXISTS weather_raw (
+                    time TIMESTAMP, 
+                    value REAL,
+                    station TEXT,
+                    PRIMARY KEY (time, station)
+                )
+            """)
+
+            # Create the table for the processed data
+            self.conn.execute("""
+                CREATE TABLE IF NOT EXISTS weather_day(date DATE PRIMARY KEY, value REAL)
+            """)
 
     def query_api(self, start_date, end_date):
         """Query the NCDC API for average daily temperature data
