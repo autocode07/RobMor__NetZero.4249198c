@@ -22,7 +22,7 @@ def time_intervals(start_date,
 
         intervals = []
         prev = start_date
-        while (prev + delta) < end_date:
+        while (prev - delta) < end_date:
             yield (prev, prev + delta)
             prev = prev + delta
 
