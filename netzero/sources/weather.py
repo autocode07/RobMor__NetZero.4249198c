@@ -84,49 +84,6 @@ class Weather(DataSource):
 
                     print("WEATHER:", date, "--", value, ">", station)
 
-    def query_api(self, start_date, end_date):
-        """Query the NCDC API for average daily temperature data
-
-        Parameters
-        ----------
-        start_date : datetime.date
-            Start of time range to collect data for
-        end_date : datetime.date
-            End of time range to collect data for
-
-        Returns
-        -------
-        A python dict containing the data in the format:
-            {
-                "results":[
-                    {
-                        "date":"YYYY-MM-DDTHH:MM:SS",
-                        "value":_
-                    }, ...
-                ]
-            }
-        """
-        headers = {"token": self.api_key}
-        params = {
-            "datasetid": "GHCND",  # Daily weather
-            "stationid": self.stations,
-            "datatypeid": "TAVG",  # Average Temperature
-            "units": "standard",  # Fahrenheit
-            "limit": 1000,  # Maximum request size
-            "startdate": start_date.strftime("%Y-%m-%d"),
-            "enddate": end_date.strftime("%Y-%m-%d")
-        }
-
-        response = requests.get(
-            "https://www.ncdc.noaa.gov/cdo-web/api/v2/data",
-            headers=headers,
-            params=params)
-        if response.ok:
-            return response.json()
-        else:
-            print(response.text)
-            return None
-
     def process_data(self):
         self.conn.execute("""
             INSERT OR IGNORE INTO weather_day
