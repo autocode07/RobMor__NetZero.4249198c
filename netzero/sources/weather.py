@@ -52,9 +52,6 @@ class Weather(DataSource):
             start_date = self.default_start
         if end_date is None:
             end_date = self.default_end
-
-        # Maximum return is 1000 entries
-        num_days = 1000 // len(self.stations)
         # Maximum date-range is 1 year
         if num_days > 365:
             num_days = 365
@@ -62,8 +59,6 @@ class Weather(DataSource):
         for interval in util.time_intervals(start_date,
                                             end_date,
                                             days=num_days):
-            # TODO -- REMOVE ASSUMPTION THAT LEN(DATA) < LIMIT
-            raw_data = self.query_api(interval[0], interval[1])
 
             if raw_data is None:
                 print("Error querying NCDC API")
@@ -73,7 +68,6 @@ class Weather(DataSource):
                 for entry in raw_data.get("results", []):
                     # Insert the weather data to the table, to be averaged later
                     date = datetime.datetime.fromisoformat(entry["date"])
-                    value = entry["value"]
                     station = entry["station"]
 
                     self.conn.execute(
