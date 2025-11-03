@@ -48,41 +48,27 @@ class Weather(DataSource):
         end_date: datetime.date, optional
             The end of the time interval to collect data for
         """
+        # Use default dates if not provided
         if start_date is None:
-            start_date = self.default_start
+            start_date = self.default_start.date()
         if end_date is None:
-            end_date = self.default_end
-
-        # Maximum return is 1000 entries
-        num_days = 1000 // len(self.stations)
-        # Maximum date-range is 1 year
-        if num_days > 365:
-            num_days = 365
-
-        for interval in util.time_intervals(start_date,
-                                            end_date,
-                                            days=num_days):
-            # TODO -- REMOVE ASSUMPTION THAT LEN(DATA) < LIMIT
-            raw_data = self.query_api(interval[0], interval[1])
-
-            if raw_data is None:
-                print("Error querying NCDC API")
-                continue
-
+            end_date = self.default_end.date()
+    
+        # Query the API for data
+        data = self.query_api(start_date, end_date)
+    
+        if data and "results" in data:
+            # Insert the data into the weather_raw table
             with self.conn:
-                for entry in raw_data.get("results", []):
-                    # Insert the weather data to the table, to be averaged later
-                    date = datetime.datetime.fromisoformat(entry["date"])
-                    value = entry["value"]
-                    station = entry["station"]
-
-                    self.conn.execute(
-                        """
-                        INSERT OR IGNORE INTO weather_raw (time, value, station) 
+                for record in data["results"]:
+                    # Parse the datetime string
+                    time_str = record["date"]
+                    time_obj = datetime.datetime.fromisoformat(time_str.replace("T", " "))
+                
+                    self.conn.execute("""
+                        INSERT OR IGNORE INTO weather_raw (time, value, station)
                         VALUES (?, ?, ?)
-                    """, (date, value, station))
-
-                    print("WEATHER:", date, "--", value, ">", station)
+                    """, (time_obj, record["value"], record.get("station", "")))
 
     def query_api(self, start_date, end_date):
         """Query the NCDC API for average daily temperature data
